@@ -24,6 +24,10 @@ add or remove membership immediately.
 - **Browse, don't search** — loads your entire audio library into a
   sortable, filterable table (sort by title, artist, or album; filter box
   narrows as you type)
+- **Folder filtering** — if your Jellyfin Music library watches more than
+  one filesystem folder (e.g. a separate radio-show or podcast archive
+  folder alongside your real music), the **Folders…** button lets you
+  uncheck the ones that aren't music so their tracks don't show up here
 - **Playlist membership at a glance** — each row shows the playlists that
   track already belongs to, as compact pills
 - **Inline editing** — click a row to expand checkboxes for every
