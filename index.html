@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Jellyfin Playlist Membership</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --panel: #1e2126;
+    --border: #2c3038;
+    --text: #e6e6e6;
+    --dim: #9aa0a8;
+    --accent: #5b9dd9;
+    --pill-bg: #2a3a4a;
+    --pill-text: #a8d0f0;
+    --pill-off: #2c3038;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0 0 16px; color: var(--text); }
+  .setup {
+    max-width: 480px;
+    margin: 80px auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+  }
+  .setup label {
+    display: block;
+    font-size: 13px;
+    color: var(--dim);
+    margin: 14px 0 6px;
+  }
+  input[type=text], input[type=password] {
+    width: 100%;
+    padding: 9px 10px;
+    background: #12141a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 14px;
+  }
+  button {
+    background: var(--accent);
+    color: #0b1420;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 18px;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .error {
+    color: #e88;
+    font-size: 13px;
+    margin-top: 12px;
+    white-space: pre-wrap;
+  }
+  .topbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .topbar input[type=text] {
+    max-width: 320px;
+  }
+  .status { color: var(--dim); font-size: 13px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    vertical-align: top;
+  }
+  th {
+    color: var(--dim);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    background: #191c21;
+  }
+  th:hover { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr.trackrow:hover { background: #22262c; cursor: pointer; }
+  .pill {
+    display: inline-block;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12px;
+    margin: 2px 4px 2px 0;
+  }
+  .none { color: var(--dim); font-size: 12px; font-style: italic; }
+  .editrow td {
+    background: #191c21;
+    padding: 12px;
+  }
+  .checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+  }
+  .checklist label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .checklist input { cursor: pointer; }
+  .col-title { width: 32%; }
+  .col-artist { width: 18%; }
+  .col-album { width: 18%; }
+  .col-playlists { width: 32%; }
+  .loading {
+    color: var(--dim);
+    font-size: 14px;
+    padding: 40px;
+    text-align: center;
+  }
+  .badge-empty {
+    display: inline-block;
+    background: #402424;
+    color: #e0a0a0;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11px;
+    margin-left: 8px;
+  }
+  .icon-btn {
+    display: inline-block;
+    cursor: pointer;
+    user-select: none;
+    font-size: 14px;
+    width: 20px;
+    text-align: center;
+    opacity: 0.75;
+    margin-right: 4px;
+  }
+  .icon-btn:hover { opacity: 1; }
+  .play-btn.playing { color: var(--accent); }
+  .del-btn:hover { color: #e88; }
+  .title-cell { display: flex; align-items: center; gap: 2px; }
+  .title-text { flex: 1; }
+</style>
+</head>
+<body>
+
+<div id="setup" class="setup">
+  <h1>Jellyfin Playlist Membership</h1>
+  <label>Protocol</label>
+  <select id="protocol" style="width:100%; padding:9px 10px; background:#12141a; border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:14px;">
+    <option value="http">http</option>
+    <option value="https">https</option>
+  </select>
+  <label>Server address (hostname or IP)</label>
+  <input type="text" id="serverHost" placeholder="e.g. 192.168.20.2 or jellyfin.mydomain.com">
+  <label>Port</label>
+  <input type="text" id="serverPort" value="8096">
+  <label>API Key</label>
+  <input type="password" id="apiKey" placeholder="paste your Jellyfin API key">
+  <label style="display:flex; align-items:center; gap:8px; margin-top:14px;">
+    <input type="checkbox" id="rememberMe" style="width:auto;" checked>
+    <span style="font-size:13px; color:var(--dim);">Remember these on this device (saved in browser storage)</span>
+  </label>
+  <button id="connectBtn">Connect</button>
+  <button class="secondary" id="forgetBtn" style="margin-left:8px;">Forget saved details</button>
+  <div id="setupError" class="error"></div>
+</div>
+
+<div id="app" style="display:none;">
+  <h1>Jellyfin Playlist Membership</h1>
+  <div class="topbar">
+    <input type="text" id="filterBox" placeholder="Filter by title or artist...">
+    <span class="status" id="statusLine"></span>
+    <button class="secondary" id="reloadBtn" style="margin-top:0;">Reload</button>
+  </div>
+  <audio id="player"></audio>
+  <div id="tableWrap"></div>
+</div>
+
+<script>
+let SERVER = "";
+let API_KEY = "";
+let USER_ID = "";
+let playlists = [];         // [{id, name}]
+let tracks = [];            // [{id, title, artist, album}]
+let membership = {};        // trackId -> { playlistId: entryId }
+let sortKey = "title";
+let sortDir = 1;
+let filterText = "";
+let expandedTrackId = null;
+let currentlyPlayingId = null;
+
+const $ = sel => document.querySelector(sel);
+const STORAGE_KEY = "jellyfinPlaylistTool.config";
+
+function loadSavedConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    if (cfg.protocol) $("#protocol").value = cfg.protocol;
+    if (cfg.host) $("#serverHost").value = cfg.host;
+    if (cfg.port) $("#serverPort").value = cfg.port;
+    if (cfg.apiKey) $("#apiKey").value = cfg.apiKey;
+  } catch (e) {
+    console.warn("Could not read saved config", e);
+  }
+}
+
+function saveConfig() {
+  const cfg = {
+    protocol: $("#protocol").value,
+    host: $("#serverHost").value.trim(),
+    port: $("#serverPort").value.trim(),
+    apiKey: $("#apiKey").value.trim()
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+}
+
+function forgetConfig() {
+  localStorage.removeItem(STORAGE_KEY);
+  $("#serverHost").value = "";
+  $("#serverPort").value = "8096";
+  $("#apiKey").value = "";
+  $("#protocol").value = "http";
+  $("#setupError").textContent = "Saved details cleared.";
+}
+
+function api(path, opts = {}) {
+  const sep = path.includes("?") ? "&" : "?";
+  const url = `${SERVER}${path}${sep}api_key=${encodeURIComponent(API_KEY)}`;
+  return fetch(url, opts).then(async res => {
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      throw new Error(`${res.status} ${res.statusText} on ${path}\n${body}`);
+    }
+    if (res.status === 204) return null;
+    const ct = res.headers.get("content-type") || "";
+    return ct.includes("application/json") ? res.json() : null;
+  });
+}
+
+async function fetchAllPaged(path, pageSize = 500) {
+  let startIndex = 0;
+  let all = [];
+  while (true) {
+    const sep = path.includes("?") ? "&" : "?";
+    const data = await api(`${path}${sep}StartIndex=${startIndex}&Limit=${pageSize}`);
+    const items = data.Items || [];
+    all = all.concat(items);
+    if (items.length < pageSize || all.length >= (data.TotalRecordCount || all.length)) break;
+    startIndex += pageSize;
+  }
+  return all;
+}
+
+async function connect() {
+  const protocol = $("#protocol").value;
+  const host = $("#serverHost").value.trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const port = $("#serverPort").value.trim() || "8096";
+  API_KEY = $("#apiKey").value.trim();
+  $("#setupError").textContent = "";
+
+  if (!host || !API_KEY) {
+    $("#setupError").textContent = "Server address and API key are both required.";
+    return;
+  }
+
+  SERVER = `${protocol}://${host}:${port}`;
+
+  try {
+    const users = await api("/Users");
+    if (!users || !users.length) throw new Error("No users returned — check the API key.");
+    USER_ID = users[0].Id; // single-user homelab assumption; edit here if you have multiple users
+
+    if ($("#rememberMe").checked) {
+      saveConfig();
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    $("#setup").style.display = "none";
+    $("#app").style.display = "block";
+    await loadEverything();
+  } catch (err) {
+    $("#setupError").textContent =
+      "Connection failed:\n" + err.message +
+      "\n\nIf this looks like a CORS/network error in the browser console, " +
+      "try serving this file via 'python3 -m http.server' instead of opening it directly.";
+  }
+}
+
+async function loadEverything() {
+  $("#tableWrap").innerHTML = `<div class="loading">Loading library and playlists…</div>`;
+  $("#statusLine").textContent = "";
+
+  // 1. Playlists
+  const playlistItems = await fetchAllPaged(
+    `/Users/${USER_ID}/Items?IncludeItemTypes=Playlist&Recursive=true`
+  );
+  playlists = playlistItems
+    .filter(p => (p.MediaType === "Audio") || true) // Jellyfin playlists aren't always tagged MediaType; keep all, audio-only filtering can be added if you mix video playlists
+    .map(p => ({ id: p.Id, name: p.Name }));
+
+  // 2. All audio tracks
+  const trackItems = await fetchAllPaged(
+    `/Users/${USER_ID}/Items?IncludeItemTypes=Audio&Recursive=true&Fields=AlbumArtist`
+  );
+  tracks = trackItems.map(t => ({
+    id: t.Id,
+    title: t.Name || "(untitled)",
+    artist: t.AlbumArtist || (t.Artists && t.Artists[0]) || "",
+    album: t.Album || ""
+  }));
+
+  // 3. Membership: for each playlist, fetch its items and record entryId per track
+  membership = {};
+  for (const t of tracks) membership[t.id] = {};
+
+  for (const pl of playlists) {
+    let items = [];
+    try {
+      items = await fetchAllPaged(`/Playlists/${pl.id}/Items?UserId=${USER_ID}`);
+    } catch (e) {
+      console.warn("Could not read playlist", pl.name, e);
+      continue;
+    }
+    for (const it of items) {
+      if (!membership[it.Id]) membership[it.Id] = {};
+      membership[it.Id][pl.id] = it.PlaylistItemId; // needed later for removal
+    }
+  }
+
+  $("#statusLine").textContent =
+    `${tracks.length} tracks · ${playlists.length} playlists`;
+  render();
+}
+
+function matchesFilter(t) {
+  if (!filterText) return true;
+  const q = filterText.toLowerCase();
+  return t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q);
+}
+
+function sortedFilteredTracks() {
+  const list = tracks.filter(matchesFilter);
+  list.sort((a, b) => {
+    const av = (a[sortKey] || "").toLowerCase();
+    const bv = (b[sortKey] || "").toLowerCase();
+    if (av < bv) return -1 * sortDir;
+    if (av > bv) return 1 * sortDir;
+    return 0;
+  });
+  return list;
+}
+
+function pillsForTrack(trackId) {
+  const m = membership[trackId] || {};
+  const names = Object.keys(m).map(pid => playlists.find(p => p.id === pid)?.name).filter(Boolean);
+  if (!names.length) return `<span class="none">— none —</span>`;
+  return names.map(n => `<span class="pill">${escapeHtml(n)}</span>`).join("");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function render() {
+  const list = sortedFilteredTracks();
+  const arrow = key => sortKey === key ? (sortDir === 1 ? " ▲" : " ▼") : "";
+
+  let html = `<table><thead><tr>
+    <th class="col-title" data-key="title">Title${arrow("title")}</th>
+    <th class="col-artist" data-key="artist">Artist${arrow("artist")}</th>
+    <th class="col-album" data-key="album">Album${arrow("album")}</th>
+    <th class="col-playlists">Playlists</th>
+  </tr></thead><tbody>`;
+
+  for (const t of list) {
+    const isPlaying = currentlyPlayingId === t.id;
+    html += `<tr class="trackrow" data-id="${t.id}">
+      <td>
+        <div class="title-cell">
+          <span class="icon-btn play-btn ${isPlaying ? "playing" : ""}" data-id="${t.id}" title="${isPlaying ? "Stop" : "Play"}">${isPlaying ? "&#9632;" : "&#9654;"}</span>
+          <span class="icon-btn del-btn" data-id="${t.id}" title="Delete from Jellyfin library">&#128465;</span>
+          <span class="title-text">${escapeHtml(t.title)}</span>
+        </div>
+      </td>
+      <td>${escapeHtml(t.artist)}</td>
+      <td>${escapeHtml(t.album)}</td>
+      <td>${pillsForTrack(t.id)}</td>
+    </tr>`;
+    if (expandedTrackId === t.id) {
+      html += `<tr class="editrow"><td colspan="4"><div class="checklist">`;
+      for (const pl of playlists) {
+        const checked = membership[t.id] && membership[t.id][pl.id] ? "checked" : "";
+        html += `<label>
+          <input type="checkbox" data-track="${t.id}" data-playlist="${pl.id}" ${checked}>
+          ${escapeHtml(pl.name)}
+        </label>`;
+      }
+      html += `</div></td></tr>`;
+    }
+  }
+  html += `</tbody></table>`;
+  $("#tableWrap").innerHTML = html;
+
+  document.querySelectorAll("tr.trackrow").forEach(row => {
+    row.addEventListener("click", () => {
+      const id = row.getAttribute("data-id");
+      expandedTrackId = expandedTrackId === id ? null : id;
+      render();
+    });
+  });
+
+  document.querySelectorAll(".checklist input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("click", e => e.stopPropagation());
+    cb.addEventListener("change", onToggleMembership);
+  });
+
+  document.querySelectorAll(".play-btn").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      onPlayClick(btn.getAttribute("data-id"));
+    });
+  });
+
+  document.querySelectorAll(".del-btn").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      onDeleteClick(btn.getAttribute("data-id"));
+    });
+  });
+
+  document.querySelectorAll("th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-key");
+      if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = 1; }
+      render();
+    });
+  });
+}
+
+async function onToggleMembership(e) {
+  const cb = e.target;
+  const trackId = cb.getAttribute("data-track");
+  const playlistId = cb.getAttribute("data-playlist");
+  cb.disabled = true;
+
+  try {
+    if (cb.checked) {
+      await api(`/Playlists/${playlistId}/Items?ids=${trackId}&userId=${USER_ID}`, { method: "POST" });
+      // Jellyfin doesn't return the new entryId directly here, so refresh that one playlist's items
+      const items = await fetchAllPaged(`/Playlists/${playlistId}/Items?UserId=${USER_ID}`);
+      const match = items.find(i => i.Id === trackId);
+      if (!membership[trackId]) membership[trackId] = {};
+      if (match) membership[trackId][playlistId] = match.PlaylistItemId;
+    } else {
+      const entryId = membership[trackId][playlistId];
+      await api(`/Playlists/${playlistId}/Items?EntryIds=${entryId}`, { method: "DELETE" });
+      delete membership[trackId][playlistId];
+    }
+  } catch (err) {
+    alert("Failed to update playlist membership:\n" + err.message);
+    cb.checked = !cb.checked; // revert UI on failure
+  } finally {
+    cb.disabled = false;
+    render();
+  }
+}
+
+function onPlayClick(trackId) {
+  const audio = $("#player");
+  if (currentlyPlayingId === trackId) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    currentlyPlayingId = null;
+    render();
+    return;
+  }
+  const url = `${SERVER}/Audio/${trackId}/stream?static=true&api_key=${encodeURIComponent(API_KEY)}`;
+  audio.src = url;
+  currentlyPlayingId = trackId;
+  audio.play().catch(err => {
+    alert("Playback failed:\n" + err.message);
+    currentlyPlayingId = null;
+    render();
+  });
+  render();
+}
+
+$("#player").addEventListener("ended", () => {
+  currentlyPlayingId = null;
+  render();
+});
+
+async function onDeleteClick(trackId) {
+  const track = tracks.find(t => t.id === trackId);
+  if (!track) return;
+
+  const ok = confirm(
+    `Delete "${track.title}"${track.artist ? " by " + track.artist : ""}?\n\n` +
+    `This permanently deletes the file from your Jellyfin library (and from disk on the server). ` +
+    `There is no undo. Type-confirm by clicking OK only if you're sure.`
+  );
+  if (!ok) return;
+
+  try {
+    if (currentlyPlayingId === trackId) {
+      $("#player").pause();
+      currentlyPlayingId = null;
+    }
+    await api(`/Items/${trackId}`, { method: "DELETE" });
+    tracks = tracks.filter(t => t.id !== trackId);
+    delete membership[trackId];
+    if (expandedTrackId === trackId) expandedTrackId = null;
+    $("#statusLine").textContent = `${tracks.length} tracks · ${playlists.length} playlists`;
+    render();
+  } catch (err) {
+    alert("Failed to delete track:\n" + err.message);
+  }
+}
+
+$("#connectBtn").addEventListener("click", connect);
+$("#forgetBtn").addEventListener("click", forgetConfig);
+loadSavedConfig();
+$("#reloadBtn").addEventListener("click", loadEverything);
+$("#filterBox").addEventListener("input", e => {
+  filterText = e.target.value;
+  render();
+});
+</script>
+</body>
+</html>
