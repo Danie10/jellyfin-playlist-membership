@@ -3,6 +3,8 @@
 A single-file, self-hosted web tool that shows — and lets you edit — which
 playlists each track in your Jellyfin music library belongs to.
 
+![Screenshot](screenshot.jpg)
+
 ## The problem
 
 Jellyfin (and most other music platforms — Navidrome, Spotify, Apple Music
