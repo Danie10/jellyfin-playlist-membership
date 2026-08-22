@@ -330,10 +330,23 @@ async function loadEverything() {
     .filter(p => (p.MediaType === "Audio") || true) // Jellyfin playlists aren't always tagged MediaType; keep all, audio-only filtering can be added if you mix video playlists
     .map(p => ({ id: p.Id, name: p.Name }));
 
-  // 2. All audio tracks
-  const trackItems = await fetchAllPaged(
-    `/Users/${USER_ID}/Items?IncludeItemTypes=Audio&Recursive=true&Fields=AlbumArtist`
-  );
+  // 2. All audio tracks — scoped to Music-type libraries only, so other
+  // libraries with audio content (e.g. a radio-show or podcast folder)
+  // aren't pulled in.
+  const views = await api(`/Users/${USER_ID}/Views`);
+  const musicLibraryIds = (views.Items || [])
+    .filter(v => v.CollectionType === "music")
+    .map(v => v.Id);
+  if (!musicLibraryIds.length) throw new Error("No Music library found for this user.");
+
+  // ParentId only accepts one library at a time, so fetch each and merge.
+  let trackItems = [];
+  for (const libId of musicLibraryIds) {
+    const items = await fetchAllPaged(
+      `/Users/${USER_ID}/Items?IncludeItemTypes=Audio&Recursive=true&Fields=AlbumArtist&ParentId=${libId}`
+    );
+    trackItems = trackItems.concat(items);
+  }
   tracks = trackItems.map(t => ({
     id: t.Id,
     title: t.Name || "(untitled)",
