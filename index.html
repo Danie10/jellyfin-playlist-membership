@@ -173,7 +173,7 @@
 <body>
 
 <div id="setup" class="setup">
-  <h1>Jellyfin Playlist Membership <span style="color:var(--dim); font-weight:400; font-size:13px;">v1.2</span></h1>
+  <h1>Jellyfin Playlist Membership <span style="color:var(--dim); font-weight:400; font-size:13px;">v1.3</span></h1>
   <label>Protocol</label>
   <select id="protocol" style="width:100%; padding:9px 10px; background:#12141a; border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:14px;">
     <option value="http">http</option>
@@ -195,7 +195,7 @@
 </div>
 
 <div id="app" style="display:none;">
-  <h1>Jellyfin Playlist Membership <span style="color:var(--dim); font-weight:400; font-size:13px;">v1.2</span></h1>
+  <h1>Jellyfin Playlist Membership <span style="color:var(--dim); font-weight:400; font-size:13px;">v1.3</span></h1>
   <div class="topbar">
     <input type="text" id="filterBox" placeholder="Filter by title or artist...">
     <span class="status" id="statusLine"></span>
@@ -267,7 +267,7 @@ function forgetConfig() {
 
 function api(path, opts = {}) {
   const sep = path.includes("?") ? "&" : "?";
-  const url = `${SERVER}${path}${sep}api_key=${encodeURIComponent(API_KEY)}`;
+  const url = `${SERVER}${path}${sep}ApiKey=${encodeURIComponent(API_KEY)}`;
   return fetch(url, opts).then(async res => {
     if (!res.ok) {
       const body = await res.text().catch(() => "");
@@ -570,7 +570,7 @@ function onPlayClick(trackId) {
     render();
     return;
   }
-  const url = `${SERVER}/Audio/${trackId}/stream?static=true&api_key=${encodeURIComponent(API_KEY)}`;
+  const url = `${SERVER}/Audio/${trackId}/stream?static=true&ApiKey=${encodeURIComponent(API_KEY)}`;
   audio.src = url;
   currentlyPlayingId = trackId;
   audio.play().catch(err => {

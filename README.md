@@ -46,7 +46,7 @@ add or remove membership immediately.
 
 ## Requirements
 
-- A running Jellyfin server (tested against Jellyfin 10.x)
+- A running Jellyfin server (tested against Jellyfin 12.4)
 - A Jellyfin API key: **Dashboard → API Keys → +** in the Jellyfin admin UI
 - Any modern browser
 - Python 3 (or any other tiny static file server) to work around browser
@@ -66,7 +66,14 @@ No dependencies to install — it's a single `index.html` file.
 Opening `index.html` directly by double-clicking it may fail with a
 `Failed to fetch` error, because some browsers restrict cross-origin
 requests from pages loaded via `file://`. The fix is to serve the folder
-over a local HTTP server instead:
+over a local HTTP server instead. On Linux or macOS, the included script
+does that and opens the page in your default browser:
+
+```bash
+./run.sh
+```
+
+Or start the server yourself:
 
 ```bash
 cd jellyfin-playlist-membership
@@ -86,7 +93,7 @@ will be entered on this page.
 ## Shutting down
 
 Stop the local server with `Ctrl+C` in the terminal where you ran
-`python3 -m http.server`. Nothing else is running — there's no background
+`./run.sh` or `python3 -m http.server`. Nothing else is running — there's no background
 process, daemon, or database to stop. Closing the browser tab is enough if
 you just want to stop using the tool without killing the server.
 
